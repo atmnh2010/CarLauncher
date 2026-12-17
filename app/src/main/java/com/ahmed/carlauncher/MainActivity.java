@@ -13,6 +13,8 @@ import android.graphics.drawable.GradientDrawable;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
+import android.media.AudioManager;
+import android.view.KeyEvent;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -135,61 +137,43 @@ public class MainActivity extends Activity implements LocationListener {
     private LinearLayout buildHome() {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(36, 24, 36, 16);
+        col.setPadding(30, 22, 30, 12);
 
-        LinearLayout top = new LinearLayout(this);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout clockCol = new LinearLayout(this);
-        clockCol.setOrientation(LinearLayout.VERTICAL);
-        clockTv = text("--:--", 64, fg(), true);
+        LinearLayout main = new LinearLayout(this);
+        // لوحة البطل: ساعة وسرعة
+        LinearLayout hero = new LinearLayout(this);
+        hero.setOrientation(LinearLayout.VERTICAL);
+        hero.setGravity(Gravity.CENTER);
+        GradientDrawable heroBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                dark ? new int[]{Color.rgb(18, 28, 52), Color.rgb(52, 32, 16)}
+                     : new int[]{Color.rgb(255, 255, 255), Color.rgb(255, 238, 214)});
+        heroBg.setCornerRadius(36);
+        hero.setBackground(heroBg);
+        hero.setElevation(10);
+        hero.setPadding(30, 20, 30, 20);
+        clockTv = text("--:--", 76, fg(), true);
+        clockTv.setGravity(Gravity.CENTER);
         dateTv = text("", 20, sub(), false);
-        clockCol.addView(clockTv);
-        clockCol.addView(dateTv);
-        top.addView(clockCol, new LinearLayout.LayoutParams(0, -2, 1));
+        dateTv.setGravity(Gravity.CENTER);
+        hero.addView(clockTv);
+        hero.addView(dateTv);
+        LinearLayout speedRow = new LinearLayout(this);
+        speedRow.setGravity(Gravity.CENTER);
+        speedRow.setPadding(0, 12, 0, 0);
+        speedTv = text("0", 64, accent(), true);
+        speedRow.addView(speedTv);
+        TextView unit = text(" كم/س", 20, sub(), true);
+        speedRow.addView(unit);
+        hero.addView(speedRow);
+        hero.addView(text("سرعة GPS", 14, sub(), false));
+        main.addView(hero, new LinearLayout.LayoutParams(0, -1, 1.05f));
 
-        LinearLayout speedCard = new LinearLayout(this);
-        speedCard.setOrientation(LinearLayout.VERTICAL);
-        speedCard.setGravity(Gravity.CENTER);
-        speedCard.setBackground(round(card(), 28));
-        speedCard.setPadding(36, 14, 36, 14);
-        speedTv = text("0", 56, accent(), true);
-        speedTv.setGravity(Gravity.CENTER);
-        TextView unit = text("كم/س", 16, sub(), false);
-        unit.setGravity(Gravity.CENTER);
-        speedCard.addView(speedTv);
-        speedCard.addView(unit);
-        top.addView(speedCard);
-
-        LinearLayout btns = new LinearLayout(this);
-        btns.setOrientation(LinearLayout.VERTICAL);
-        btns.setPadding(24, 0, 0, 0);
-        themeBtn = text(themeLabel(), 17, fg(), true);
-        themeBtn.setGravity(Gravity.CENTER);
-        themeBtn.setBackground(round(card(), 24));
-        themeBtn.setPadding(28, 16, 28, 16);
-        themeBtn.setOnClickListener(v -> {
-            int m = (prefs.getInt("themeMode", 0) + 1) % 3;
-            prefs.edit().putInt("themeMode", m).apply();
-            dark = isDarkNow();
-            buildUi();
-            Toast.makeText(this, themeLabel(), Toast.LENGTH_SHORT).show();
-        });
-        TextView brightBtn = text("☀ السطوع", 17, fg(), true);
-        brightBtn.setGravity(Gravity.CENTER);
-        brightBtn.setBackground(round(card(), 24));
-        brightBtn.setPadding(28, 16, 28, 16);
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-2, -2);
-        bp.topMargin = 14;
-        brightBtn.setLayoutParams(bp);
-        brightBtn.setOnClickListener(v -> show(brightView));
-        btns.addView(themeBtn);
-        btns.addView(brightBtn);
-        top.addView(btns);
-        col.addView(top);
-
+        // يمين: اختصارات + وسائط
+        LinearLayout right = new LinearLayout(this);
+        right.setOrientation(LinearLayout.VERTICAL);
+        right.setPadding(22, 0, 0, 0);
         GridLayout grid = new GridLayout(this);
-        grid.setColumnCount(6);
-        grid.setPadding(0, 26, 0, 0);
+        grid.setColumnCount(3);
         String[][] shortcuts = {
                 {"com.google.android.apps.maps", "الخرائط"},
                 {"com.google.android.youtube", "يوتيوب"},
@@ -197,15 +181,70 @@ public class MainActivity extends Activity implements LocationListener {
                 {"com.android.chrome", "كروم"},
                 {"com.android.settings", "الإعدادات"},
                 {"", "كل التطبيقات"}};
-        for (String[] sc : shortcuts) {
-            grid.addView(shortcutCell(sc[0], sc[1]));
-        }
-        col.addView(grid, new LinearLayout.LayoutParams(-1, 0, 1));
+        for (String[] sc : shortcuts) grid.addView(shortcutCell(sc[0], sc[1]));
+        right.addView(grid, new LinearLayout.LayoutParams(-1, 0, 1));
 
-        TextView footer = text("الحقوق محفوظة أبوتركي", 14, sub(), false);
-        footer.setGravity(Gravity.CENTER);
-        col.addView(footer);
+        LinearLayout media = new LinearLayout(this);
+        media.setGravity(Gravity.CENTER_VERTICAL);
+        media.setBackground(round(card(), 30));
+        media.setElevation(8);
+        media.setPadding(26, 12, 26, 12);
+        TextView mt = text("الوسائط", 19, fg(), true);
+        media.addView(mt, new LinearLayout.LayoutParams(0, -2, 1));
+        media.addView(mediaBtn("⏮", KeyEvent.KEYCODE_MEDIA_PREVIOUS));
+        media.addView(mediaBtn("⏯", KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE));
+        media.addView(mediaBtn("⏭", KeyEvent.KEYCODE_MEDIA_NEXT));
+        LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(-1, -2);
+        mp.topMargin = 14;
+        media.setLayoutParams(mp);
+        right.addView(media);
+        main.addView(right, new LinearLayout.LayoutParams(0, -1, 1.6f));
+        col.addView(main, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        // شريط سفلي: إعدادات سريعة
+        LinearLayout dock = new LinearLayout(this);
+        dock.setGravity(Gravity.CENTER);
+        dock.setPadding(0, 16, 0, 0);
+        themeBtn = dockBtn(themeLabel(), v -> {
+            int m = (prefs.getInt("themeMode", 0) + 1) % 3;
+            prefs.edit().putInt("themeMode", m).apply();
+            dark = isDarkNow(); buildUi();
+            Toast.makeText(this, themeLabel(), Toast.LENGTH_SHORT).show();
+        });
+        dock.addView(themeBtn);
+        dock.addView(dockBtn("☀ السطوع والتعتيم", v -> show(brightView)));
+        dock.addView(dockBtn("واي فاي", v -> startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS))));
+        dock.addView(dockBtn("بلوتوث", v -> startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS))));
+        dock.addView(dockBtn("الحقوق محفوظة أبوتركي", null));
+        col.addView(dock);
         return col;
+    }
+
+    private TextView mediaBtn(String label, int key) {
+        TextView b = text(label, 30, accent(), true);
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(26, 6, 26, 6);
+        b.setOnClickListener(v -> {
+            AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+            if (am != null) {
+                am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, key));
+                am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, key));
+            }
+        });
+        return b;
+    }
+
+    private TextView dockBtn(String label, View.OnClickListener click) {
+        TextView b = text(label, 17, fg(), true);
+        b.setGravity(Gravity.CENTER);
+        b.setBackground(round(card(), 26));
+        b.setElevation(6);
+        b.setPadding(30, 16, 30, 16);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.setMargins(7, 0, 7, 0);
+        b.setLayoutParams(lp);
+        if (click != null) b.setOnClickListener(click);
+        return b;
     }
 
     private String themeLabel() {
